@@ -1,10 +1,4 @@
-# Copyright (c) Meta Platforms, Inc. and affiliates.
-# All rights reserved.
-#
-# This source code is licensed under the BSD-style license found in the
-# LICENSE file in the root directory of this source tree.
 
-# pyre-ignore-all-errors[16]: Undefined attribute of metric states.
 
 from typing import Iterable, List, Optional, Tuple, TypeVar
 
@@ -32,24 +26,6 @@ TMultilabelPrecisionRecallCurve = TypeVar("TMultilabelPrecisionRecallCurve")
 class BinaryPrecisionRecallCurve(
     Metric[Tuple[torch.Tensor, torch.Tensor, torch.Tensor]]
 ):
-    """
-    Returns precision-recall pairs and their corresponding thresholds for
-    binary classification tasks. If a class is missing from the target tensor,
-    its recall values are set to 1.0.
-
-    Its functional version is :func:`torcheval.metrics.functional.binary_precision_recall_curve`.
-
-        >>> import torch
-        >>> from torcheval.metrics import BinaryPrecisionRecallCurve
-        >>> metric = BinaryPrecisionRecallCurve()
-        >>> input = torch.tensor([0.1, 0.5, 0.7, 0.8])
-        >>> target = torch.tensor([0, 0, 1, 1])
-        >>> metric.update(input, target)
-        >>> metric.compute()
-        (tensor([1., 1., 1.]),
-        tensor([1.0000, 0.5000, 0.0000]),
-        tensor([0.7000, 0.8000]))
-    """
 
     def __init__(
         self: TBinaryPrecisionRecallCurve,
@@ -61,27 +37,12 @@ class BinaryPrecisionRecallCurve(
         self._add_state("targets", [])
 
     @torch.inference_mode()
-    # pyre-ignore[14]: inconsistent override on *_:Any, **__:Any
     def update(
         self: TBinaryPrecisionRecallCurve,
         input: torch.Tensor,
         target: torch.Tensor,
     ) -> TBinaryPrecisionRecallCurve:
-        """
-        Update states with the ground truth labels and predictions.
-
-        Args:
-            input (Tensor): Tensor of label predictions
-                It should be probabilities or logits with shape of (n_sample, ).
-            target (Tensor): Tensor of ground truth labels with shape of (n_samples, ).
-        """
-        _binary_precision_recall_curve_update(
-            input,
-            target,
-        )
-        self.inputs.append(input)
-        self.targets.append(target)
-        return self
+        pass
 
     @torch.inference_mode()
     def compute(
@@ -121,39 +82,6 @@ class BinaryPrecisionRecallCurve(
 class MulticlassPrecisionRecallCurve(
     Metric[Tuple[List[torch.Tensor], List[torch.Tensor], List[torch.Tensor]]]
 ):
-    """
-    Returns precision-recall pairs and their corresponding thresholds for
-    multi-class classification tasks. If a class is missing from the target
-    tensor, its recall values are set to 1.0.
-
-    Its class version is :func:`torcheval.metrics.functional.multiclass_precision_recall_curve`.
-
-    Args:
-        num_classes (int, Optional):
-            Number of classes. Set to the second dimension of the input if num_classes is None.
-
-    Examples::
-
-        >>> import torch
-        >>> from torcheval.metrics import MulticlassPrecisionRecallCurve
-        >>> metric = MulticlassPrecisionRecallCurve(num_classes=4)
-        >>> input = torch.tensor([[0.1, 0.1, 0.1, 0.1], [0.5, 0.5, 0.5, 0.5], [0.7, 0.7, 0.7, 0.7], [0.8, 0.8, 0.8, 0.8]])
-        >>> target = torch.tensor([0, 1, 2, 3])
-        >>> metric.update(input, target)
-        >>> metric.compute()
-        ([tensor([0.2500, 0.0000, 0.0000, 0.0000, 1.0000]),
-        tensor([0.3333, 0.0000, 0.0000, 1.0000]),
-        tensor([0.5000, 0.0000, 1.0000]),
-        tensor([1., 1.])],
-        [tensor([1., 0., 0., 0., 0.]),
-        tensor([1., 0., 0., 0.]),
-        tensor([1., 0., 0.]),
-        tensor([1., 0.])],
-        [tensor([0.1000, 0.5000, 0.7000, 0.8000]),
-        tensor([0.5000, 0.7000, 0.8000]),
-        tensor([0.7000, 0.8000]),
-        tensor([0.8000])])
-    """
 
     def __init__(
         self: TMulticlassPrecisionRecallCurve,
@@ -167,28 +95,12 @@ class MulticlassPrecisionRecallCurve(
         self._add_state("targets", [])
 
     @torch.inference_mode()
-    # pyre-ignore[14]: inconsistent override on *_:Any, **__:Any
     def update(
         self: TMulticlassPrecisionRecallCurve,
         input: torch.Tensor,
         target: torch.Tensor,
     ) -> TMulticlassPrecisionRecallCurve:
-        """
-        Update states with the ground truth labels and predictions.
-
-        Args:
-            input (Tensor): Tensor of label predictions
-                It should be probabilities or logits with shape of (n_sample, n_class).
-            target (Tensor): Tensor of ground truth labels with shape of (n_samples, ).
-        """
-        _multiclass_precision_recall_curve_update(
-            input,
-            target,
-            self.num_classes,
-        )
-        self.inputs.append(input)
-        self.targets.append(target)
-        return self
+        pass
 
     @torch.inference_mode()
     def compute(
@@ -229,35 +141,6 @@ class MulticlassPrecisionRecallCurve(
 class MultilabelPrecisionRecallCurve(
     Metric[Tuple[List[torch.Tensor], List[torch.Tensor], List[torch.Tensor]]]
 ):
-    """
-    Returns precision-recall pairs and their corresponding thresholds for
-    multi-label classification tasks. If there are no samples for a label
-    in the target tensor, its recall values are set to 1.0.
-
-    Its class version is :func:`torcheval.metrics.functional.multilabel_precision_recall_curve`.
-
-    Args:
-        num_labels (int): Number of labels.
-
-    Examples::
-
-        >>> import torch
-        >>> from torcheval.metrics import MultilabelPrecisionRecallCurve
-        >>> metric = MultilabelPrecisionRecallCurve(num_labels=3)
-        >>> input = torch.tensor([[0.75, 0.05, 0.35], [0.45, 0.75, 0.05], [0.05, 0.55, 0.75], [0.05, 0.65, 0.05]])
-        >>> target = torch.tensor([[1, 0, 1], [0, 0, 0], [0, 1, 1], [1, 1, 1]])
-        >>> metric.update(input, target)
-        >>> metric.compute()
-        ([tensor([0.5, 0.5, 1.0, 1.0]),
-        tensor([0.5, 0.66666667, 0.5, 0.0, 1.0]),
-        tensor([0.75, 1.0, 1.0, 1.0])],
-        [tensor([1.0, 0.5, 0.5, 0.0]),
-        tensor([1.0, 1.0, 0.5, 0.0, 0.0]),
-        tensor([1.0, 0.66666667, 0.33333333, 0.0])],
-        [tensor([0.05, 0.45, 0.75]),
-        tensor([0.05, 0.55, 0.65, 0.75]),
-        tensor([0.05, 0.35, 0.75])])
-    """
 
     def __init__(
         self: TMultilabelPrecisionRecallCurve,
@@ -271,28 +154,12 @@ class MultilabelPrecisionRecallCurve(
         self._add_state("targets", [])
 
     @torch.inference_mode()
-    # pyre-ignore[14]: inconsistent override on *_:Any, **__:Any
     def update(
         self: TMultilabelPrecisionRecallCurve,
         input: torch.Tensor,
         target: torch.Tensor,
     ) -> TMultilabelPrecisionRecallCurve:
-        """
-        Update states with the ground truth labels and predictions.
-
-        Args:
-            input (Tensor): Tensor of label predictions
-                It should be the probabilites with shape of (n_samples, n_labels).
-            target (Tensor):Tensor of ground truth labels with shape of (n_samples, n_labels).
-        """
-        _multilabel_precision_recall_curve_update(
-            input,
-            target,
-            self.num_labels,
-        )
-        self.inputs.append(input)
-        self.targets.append(target)
-        return self
+        pass
 
     @torch.inference_mode()
     def compute(

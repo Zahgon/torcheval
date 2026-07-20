@@ -1,10 +1,4 @@
-# Copyright (c) Meta Platforms, Inc. and affiliates.
-# All rights reserved.
-#
-# This source code is licensed under the BSD-style license found in the
-# LICENSE file in the root directory of this source tree.
 
-# pyre-ignore-all-errors[16]: Undefined attribute of metric states.
 
 from typing import Iterable, List, Optional, TypeVar, Union
 
@@ -20,27 +14,6 @@ TWordInformationPreserved = TypeVar("TWordInformationPreserved")
 
 
 class WordInformationPreserved(Metric[torch.Tensor]):
-    """
-    Compute the word information preserved of the predicted word sequence(s) with the reference word sequence(s).
-    Its functional version is :func:`torcheval.metrics.functional.word_information_preserved`.
-
-    Examples:
-
-        >>> import torch
-        >>> from torcheval.metrics import WordInformationPreserved
-
-        >>> metric = WordInformationPreserved()
-        >>> metric.update(["this is the prediction", "there is an other sample"],
-        ["this is the reference", "there is another one"])
-        >>> metric.compute()
-        tensor(0.3472)
-
-        >>> metric = WordInformationPreserved()
-        >>> metric.update(["hello world", "welcome to the facebook"],
-        ["hello metaverse", "welcome to meta"])
-        >>> metric.compute()
-        tensor(0.3)
-    """
 
     def __init__(
         self: TWordInformationPreserved,
@@ -59,26 +32,12 @@ class WordInformationPreserved(Metric[torch.Tensor]):
         )
 
     @torch.inference_mode()
-    # pyre-ignore[14]: `update` overrides method defined in `Metric` inconsistently.
     def update(
         self: TWordInformationPreserved,
         input: Union[str, List[str]],
         target: Union[str, List[str]],
     ) -> TWordInformationPreserved:
-        """
-        Update the metric state with correct_total, predicted length and reference length.
-
-        Args:
-            input (str, List[str]): Predicted word sequence(s) to score as a string or list of strings.
-            target (str, List[str]): Reference word sequence(s) as a string or list of strings.
-        """
-        correct_total, target_total, input_total = _word_information_preserved_update(
-            input, target
-        )
-        self.correct_total += correct_total.to(self.device)
-        self.target_total += target_total.to(self.device)
-        self.input_total += input_total.to(self.device)
-        return self
+        pass
 
     @torch.inference_mode()
     def compute(self: TWordInformationPreserved) -> torch.Tensor:

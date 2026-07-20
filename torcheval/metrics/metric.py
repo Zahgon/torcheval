@@ -1,8 +1,3 @@
-# Copyright (c) Meta Platforms, Inc. and affiliates.
-# All rights reserved.
-#
-# This source code is licensed under the BSD-style license found in the
-# LICENSE file in the root directory of this source tree.
 
 from abc import ABC, abstractmethod
 from collections import defaultdict, deque
@@ -11,22 +6,14 @@ from typing import Any, Deque, Dict, Generic, Iterable, List, Optional, TypeVar,
 
 import torch
 
-# pyre-fixme[24]: Generic type `Metric` expects 1 type parameter.
 TSelf = TypeVar("TSelf", bound="Metric")
 TComputeReturn = TypeVar("TComputeReturn")
-# pyre-ignore[33]: Flexible key data type for dictionary
 TState = Union[
     torch.Tensor, List[torch.Tensor], Dict[Any, torch.Tensor], Deque[torch.Tensor]
 ]
 
 
 class Metric(Generic[TComputeReturn], ABC):
-    """
-    Base class for all metrics present in the Metrics API.
-
-    Implement __init__(), update(), compute(), merge_state() functions
-    to implement your own metric.
-    """
 
     def __init__(
         self: TSelf,
@@ -43,29 +30,11 @@ class Metric(Generic[TComputeReturn], ABC):
         """
         torch._C._log_api_usage_once(f"torcheval.metrics.{self.__class__.__name__}")
 
-        # limit state variable type to tensor/[tensor] to avoid working with nested
-        # data structures when move/detach/clone tensors. Can open more types up
-        # upon user requests in the future.
         self._state_name_to_default: Dict[str, TState] = {}
         self._device: torch.device = torch.device("cpu") if device is None else device
 
     def _add_state(self: TSelf, name: str, default: TState) -> None:
-        """
-        Used in subclass ``__init__()`` to add a metric state variable.
-
-        Args:
-            name: The name of the state variable. The variable can be accessed
-                with ``self.name``.
-            default: Default value of the state. It should be a type of TState.
-                The state will be reset to this value when ``self.reset()`` is called.
-        Raises:
-            TypeError: If ``default`` is not a type of TState.
-        """
-        _check_state_variable_type(name, default)
-        # deepcopy makes sure the input/initial value/default value of the state
-        # variable are independent.
-        setattr(self, name, deepcopy(default))
-        self._state_name_to_default[name] = deepcopy(default)
+        pass
 
     @abstractmethod
     @torch.inference_mode()
@@ -186,37 +155,7 @@ class Metric(Generic[TComputeReturn], ABC):
         state_dict: Dict[str, Any],
         strict: bool = True,
     ) -> None:
-        """
-        Loads metric state variables from state_dict.
-
-        Args:
-            state_dict (Dict[str, Any]): A dict containing metric state variables.
-            strict (bool, Optional): Whether to strictly enforce that the keys in ``state_dict`` matches
-                all names of the metric states.
-
-        Raises:
-            RuntimeError: If ``strict`` is ``True`` and keys in state_dict does not match
-                all names of the metric states.
-            TypeError: If ``default`` is not a type of TState.
-        """
-        state_dict = deepcopy(state_dict)
-        metric_state_names = set(self._state_name_to_default.keys())
-        for state_name in metric_state_names:
-            if state_name in state_dict:
-                value = state_dict[state_name]
-                _check_state_variable_type(state_name, value)
-                setattr(self, state_name, value)
-
-        if strict:
-            state_dict_keys = set(state_dict.keys())
-            unexpected_keys = state_dict_keys.difference(metric_state_names)
-            missing_keys = metric_state_names.difference(state_dict_keys)
-            if missing_keys or unexpected_keys:
-                raise RuntimeError(
-                    f"Error(s) in loading state_dict for {self.__class__.__name__}. "
-                    f"Encountered missing keys: {missing_keys} and unexpected "
-                    f"keys: {unexpected_keys}."
-                )
+        pass
 
     def to(
         self: TSelf, device: Union[str, torch.device], *args: Any, **kwargs: Any
@@ -274,7 +213,6 @@ class Metric(Generic[TComputeReturn], ABC):
         return self._device
 
 
-# pyre-ignore[2]: Type checking for ``value`` which could be any type.
 def _check_state_variable_type(name: str, value: Any) -> None:
     """
     Check the type of a state variable value.

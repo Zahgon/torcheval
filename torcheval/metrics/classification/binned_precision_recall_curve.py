@@ -1,10 +1,4 @@
-# Copyright (c) Meta Platforms, Inc. and affiliates.
-# All rights reserved.
-#
-# This source code is licensed under the BSD-style license found in the
-# LICENSE file in the root directory of this source tree.
 
-# pyre-ignore-all-errors[16]: Undefined attribute of metric states.
 
 from typing import Iterable, List, Optional, Tuple, TypeVar, Union
 
@@ -27,39 +21,6 @@ TMulticlassBinnedPrecisionRecallCurve = TypeVar("TMulticlassBinnedPrecisionRecal
 class BinaryBinnedPrecisionRecallCurve(
     Metric[Tuple[torch.Tensor, torch.Tensor, torch.Tensor]]
 ):
-    """
-    Compute precision recall curve with given thresholds.
-    Its functional version is :func:`torcheval.metrics.functional.binary_binned_precision_recall_curve`.
-
-    Args:
-        threshold (Union[int, List[float], torch.Tensor], Optional):
-            an integer representing number of bins, a list of thresholds,
-            or a tensor of thresholds.
-
-    Examples::
-
-        >>> import torch
-        >>> from torcheval.metrics import BinaryBinnedPrecisionRecallCurve
-        >>> input = torch.tensor([0.2, 0.8, 0.5, 0.9])
-        >>> target = torch.tensor([0, 1, 0, 1])
-        >>> threshold = 5
-        >>> metric = BinaryBinnedPrecisionRecallCurve(threshold)
-        >>> metric.update(input, target)
-        >>> metric.compute()
-        (tensor([0.5000, 0.6667, 0.6667, 1.0000, 1.0000, 1.0000]),
-        tensor([1., 1., 1., 1., 0., 0.]),
-        tensor([0.0000, 0.2500, 0.5000, 0.7500, 1.0000]))
-
-        >>> input = torch.tensor([0.2, 0.3, 0.4, 0.5])
-        >>> target = torch.tensor([0, 0, 1, 1])
-        >>> threshold = torch.tensor([0.0000, 0.2500, 0.7500, 1.0000])
-        >>> metric = BinaryBinnedPrecisionRecallCurve(threshold)
-        >>> metric.update(input, target)
-        >>> metric.compute()
-        (tensor([0.5000, 0.6667, 1.0000, 1.0000, 1.0000]),
-        tensor([1., 1., 0., 0., 0.]),
-        tensor([0.0000, 0.2500, 0.7500, 1.0000]))
-    """
 
     def __init__(
         self: TBinaryBinnedPrecisionRecallCurve,
@@ -80,27 +41,12 @@ class BinaryBinnedPrecisionRecallCurve(
         self._add_state("num_fn", torch.zeros(len(threshold), device=self.device))
 
     @torch.inference_mode()
-    # pyre-ignore[14]: inconsistent override on *_:Any, **__:Any
     def update(
         self: TBinaryBinnedPrecisionRecallCurve,
         input: torch.Tensor,
         target: torch.Tensor,
     ) -> TBinaryBinnedPrecisionRecallCurve:
-        """
-        Update states with the ground truth labels and predictions.
-
-        Args:
-            input (Tensor): Tensor of label predictions
-                It should be probabilities or logits with shape of (n_sample, ).
-            target (Tensor): Tensor of ground truth labels with shape of (n_samples, ).
-        """
-        num_tp, num_fp, num_fn = _binary_binned_precision_recall_curve_update(
-            input, target, self.threshold
-        )
-        self.num_tp += num_tp
-        self.num_fp += num_fp
-        self.num_fn += num_fn
-        return self
+        pass
 
     @torch.inference_mode()
     def compute(
@@ -132,37 +78,6 @@ class BinaryBinnedPrecisionRecallCurve(
 class MulticlassBinnedPrecisionRecallCurve(
     Metric[Tuple[List[torch.Tensor], List[torch.Tensor], torch.Tensor]]
 ):
-    """
-    Compute precision recall curve with given thresholds.
-    Its functional version is :func:`torcheval.metrics.functional.multiclass_binned_precision_recall_curve`.
-
-    Args:
-        num_classes (int):
-            Number of classes.
-        threshold (Union[int, List[float], torch.Tensor], Optional):
-            a integer representing number of bins, a list of thresholds,
-            or a tensor of thresholds.
-
-    Examples::
-
-        >>> import torch
-        >>> from torcheval.metrics import MulticlassBinnedPrecisionRecallCurve
-        >>> metric = MulticlassBinnedPrecisionRecallCurve(num_classes=4)
-        >>> input = torch.tensor([[0.1, 0.1, 0.1, 0.1], [0.5, 0.5, 0.5, 0.5], [0.7, 0.7, 0.7, 0.7], [0.8, 0.8, 0.8, 0.8]])
-        >>> target = torch.tensor([0, 1, 2, 3])
-        >>> threshold = 10
-        >>> metric.update(input, target)
-        >>> metric.compute()
-        ([tensor([0.2500, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 1.0000, 1.0000, 1.0000]),
-        tensor([0.2500, 0.3333, 0.3333, 0.3333, 0.3333, 0.0000, 0.0000, 0.0000, 1.0000, 1.0000, 1.0000]),
-        tensor([0.2500, 0.3333, 0.3333, 0.3333, 0.3333, 0.5000, 0.5000, 0.0000, 1.0000, 1.0000, 1.0000]),
-        tensor([0.2500, 0.3333, 0.3333, 0.3333, 0.3333, 0.5000, 0.5000, 1.0000, 1.0000, 1.0000, 1.0000])],
-        [tensor([1., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.]),
-        tensor([1., 1., 1., 1., 1., 0., 0., 0., 0., 0., 0.]),
-        tensor([1., 1., 1., 1., 1., 1., 1., 0., 0., 0., 0.]),
-        tensor([1., 1., 1., 1., 1., 1., 1., 1., 0., 0., 0.])],
-        tensor([0.0000, 0.1111, 0.2222, 0.3333, 0.4444, 0.5556, 0.6667, 0.7778, 0.8889, 1.0000]))
-    """
 
     def __init__(
         self: TMulticlassBinnedPrecisionRecallCurve,
@@ -194,27 +109,12 @@ class MulticlassBinnedPrecisionRecallCurve(
         )
 
     @torch.inference_mode()
-    # pyre-ignore[14]: inconsistent override on *_:Any, **__:Any
     def update(
         self: TMulticlassBinnedPrecisionRecallCurve,
         input: torch.Tensor,
         target: torch.Tensor,
     ) -> TMulticlassBinnedPrecisionRecallCurve:
-        """
-        Update states with the ground truth labels and predictions.
-
-        Args:
-            input: Tensor of label predictions
-                It should be probabilities or logits with shape of (n_sample, ).
-            target: Tensor of ground truth labels with shape of (n_samples, ).
-        """
-        num_tp, num_fp, num_fn = _multiclass_binned_precision_recall_curve_update(
-            input, target, num_classes=self.num_classes, threshold=self.threshold
-        )
-        self.num_tp += num_tp
-        self.num_fp += num_fp
-        self.num_fn += num_fn
-        return self
+        pass
 
     @torch.inference_mode()
     def compute(

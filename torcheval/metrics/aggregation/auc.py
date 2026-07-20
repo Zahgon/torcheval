@@ -1,10 +1,4 @@
-# Copyright (c) Meta Platforms, Inc. and affiliates.
-# All rights reserved.
-#
-# This source code is licensed under the BSD-style license found in the
-# LICENSE file in the root directory of this source tree.
 
-# pyre-ignore-all-errors[16]: Undefined attribute of metric states.
 
 from typing import Iterable, Optional, TypeVar
 
@@ -21,40 +15,6 @@ TAUC = TypeVar("TAUC")
 
 
 class AUC(Metric[torch.Tensor]):
-    r"""
-    Computes Area Under the Curve (AUC) using the trapezoidal rule. Supports x and y being two dimensional tensors,
-    each row is treated as its own list of x and y coordinates returning one dimensional tensor should be
-    returned with the AUC for each row calculated.
-
-    Args:
-    reorder (bool): Reorder the input tensor for auc computation. Default value is True.
-    num_tasks (int):  Number of tasks that need AUC calculation. Default value is 1.
-
-    >>> from torcheval.metrics.aggregation.auc import AUC
-
-    >>> metric = AUC()
-    >>> metric.update(torch.tensor([0,.2,.3,.1]), torch.tensor([1,1,1,1]))
-    >>> metric.compute()
-    tensor([0.3000])
-    >>> metric.reset()
-    >>> metric.update(torch.tensor([0,.1,.13,.2]), torch.tensor([1,1,2,4]))
-    >>> metric.update(torch.tensor([1.,2.,.1, 3.]), torch.tensor([1,2,3,2]))
-    >>> metric.compute()
-    tensor([5.8850])
-    >>> metric = AUC(n_tasks=2) # n_tasks should be equal to first dimension of x, y in update()
-    >>> x = torch.tensor([[0.3941, 0.2980, 0.3080],
-                          [0.1448, 0.6090, 0.2462]])
-    >>> y = torch.tensor([[1, 0, 4],
-                          [0, 4, 2]])
-    >>> metric.update(x, y)
-    >>> x1 = torch.tensor([[0.4562, 0.1200, 0.4238],
-                           [0.4076, 0.4448, 0.1476]])
-    >>> y1 = torch.tensor([[3, 4, 3],
-                           [2, 0, 4]])
-    >>> metric.update(x1, y1)
-    >>> metric.compute()
-    tensor([0.7479, 0.9898])
-    """
 
     def __init__(
         self: TAUC,
@@ -70,25 +30,8 @@ class AUC(Metric[torch.Tensor]):
         self.reorder = reorder
 
     @torch.inference_mode()
-    # pyre-ignore[14]: inconsistent override on *_:Any, **__:Any
     def update(self: TAUC, x: torch.Tensor, y: torch.Tensor) -> TAUC:
-        r"""
-        Updates and returns variables required to compute area under the curve.
-        Args:
-            x: x-coordinates,
-            y: y-coordinates
-        """
-        _auc_update_input_check(x, y, n_tasks=self.n_tasks)
-
-        if x.ndim == 1:
-            x = x.unsqueeze(0)
-        if y.ndim == 1:
-            y = y.unsqueeze(0)
-
-        self.x.append(x)
-        self.y.append(y)
-
-        return self
+        pass
 
     @torch.inference_mode()
     def compute(self: TAUC) -> torch.Tensor:

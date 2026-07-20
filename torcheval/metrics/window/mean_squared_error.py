@@ -1,10 +1,4 @@
-# Copyright (c) Meta Platforms, Inc. and affiliates.
-# All rights reserved.
-#
-# This source code is licensed under the BSD-style license found in the
-# LICENSE file in the root directory of this source tree.
 
-# pyre-ignore-all-errors[16]: Undefined attribute of metric states.
 
 from typing import Iterable, Optional, Tuple, TypeVar, Union
 
@@ -23,50 +17,6 @@ TWindowedMeanSquaredError = TypeVar("TWindowedMeanSquaredError")
 class WindowedMeanSquaredError(
     Metric[Union[torch.Tensor, Tuple[torch.Tensor, torch.Tensor]]]
 ):
-    r"""
-    The windowed version of Mean Squared Error that provides both windowed and liftime values.
-    Windowed value is calculated from the input and target of the last window_size number of `update()` calls.
-    Lifetime value is calculated from all past input and target of `update()` calls.
-
-    .. math:: \text{MSE} = \frac{1}{N}\sum_i^N(y_i - \hat{y_i})^2
-
-    Where :math:`y` is a tensor of target values, and :math:`\hat{y}` is a tensor of input values.
-
-    Args:
-        num_tasks (int): Number of tasks that need WindowedMeanSquaredError calculation. Default value
-                    is 1. WindowedMeanSquaredError for each task will be calculated independently.
-        max_num_updates (int): The max window size that can accommodate the number of updates.
-        enable_lifetime (bool): A boolean indicator whether to calculate lifetime values.
-        multioutput (str, Optional)
-            - ``'uniform_average'`` [default]: Return scores of all outputs are averaged with uniform weight.
-            - ``'raw_values'``: Return a full set of scores.
-    Raises:
-        ValueError:
-            - If value of multioutput is not one of (``raw_values``, ``uniform_average``).
-            - If the dimension of `input` or `target` is not 1D or 2D.
-            - If the `input` and `target` do not have the same size.
-            - If the first dimension of `input`, `target` and `sample_weight` are not the same.
-
-    Examples::
-        >>> metric = MeanSquaredError(max_num_updates=1, enable_lifetime=False)
-        >>> metric.update(torch.tensor([[0.2, 0.3], [0.4, 0.6]]), torch.tensor([[0.1, 0.3], [0.6, 0.7]]))
-        >>> metric.update(torch.tensor([[0.9, 0.5], [0.3, 0.5]]), torch.tensor([[0.5, 0.8], [0.2, 0.8]]))
-        >>> metric.compute()
-        tensor(0.0875)
-
-        >>> metric = MeanSquaredError(max_num_updates=1, enable_lifetime=True)
-        >>> metric.update(torch.tensor([[0.2, 0.3], [0.4, 0.6]]), torch.tensor([[0.1, 0.3], [0.6, 0.7]]))
-        >>> metric.update(torch.tensor([[0.9, 0.5], [0.3, 0.5]]), torch.tensor([[0.5, 0.8], [0.2, 0.8]]))
-        >>> metric.compute()
-        (tensor(0.0512), tensor(0.0875))
-
-        >>> metric = MeanSquaredError(max_num_updates=1, enable_lifetime=False, multioutput="raw_values")
-        >>> metric.update(torch.tensor([[0.2, 0.3], [0.4, 0.6]]), torch.tensor([[0.1, 0.3], [0.6, 0.7]]))
-        >>> metric.update(torch.tensor([[0.9, 0.5], [0.3, 0.5]]), torch.tensor([[0.5, 0.8], [0.2, 0.8]]))
-        >>> metric.update(input, target)
-        >>> metric.compute()
-        tensor([0.0850, 0.0900])
-    """
 
     def __init__(
         self: TWindowedMeanSquaredError,
@@ -118,7 +68,6 @@ class WindowedMeanSquaredError(
         )
 
     @torch.inference_mode()
-    # pyre-ignore[14]: inconsistent override on *_:Any, **__:Any
     def update(
         self: TWindowedMeanSquaredError,
         input: torch.Tensor,
@@ -126,35 +75,7 @@ class WindowedMeanSquaredError(
         *,
         sample_weight: Optional[torch.Tensor] = None,
     ) -> TWindowedMeanSquaredError:
-        """
-        Update states with the ground truth values and predictions.
-
-        Args:
-            input (Tensor): Tensor of predicted values with shape of (n_sample, n_output).
-            target (Tensor): Tensor of ground truth values with shape of (n_sample, n_output).
-            sample_weight (Optional):
-                Tensor of sample weights with shape of (n_sample, ). Defaults to None.
-        """
-
-        (
-            sum_squared_error,
-            sum_weight,
-        ) = _mean_squared_error_update(input, target, sample_weight)
-        self._window_mean_squared_error_update_input_check(
-            input, target, sample_weight, self.num_tasks
-        )
-        if self.enable_lifetime:
-            if self.sum_squared_error.ndim == 0 and sum_squared_error.ndim == 1:
-                self.sum_squared_error = sum_squared_error
-            else:
-                self.sum_squared_error += sum_squared_error
-            self.sum_weight += sum_weight
-        self.windowed_sum_squared_error[:, self.next_inserted] = sum_squared_error
-        self.windowed_sum_weight[:, self.next_inserted] = sum_weight
-        self.next_inserted += 1
-        self.next_inserted %= self.max_num_updates
-        self.total_updates += 1
-        return self
+        pass
 
     @torch.inference_mode()
     def compute(
@@ -252,12 +173,4 @@ class WindowedMeanSquaredError(
         sample_weight: Optional[torch.Tensor],
         num_tasks: int = 1,
     ) -> None:
-        if num_tasks == 1:
-            if len(input.shape) > 1:
-                raise ValueError(
-                    f"`num_tasks = 1`, `input` is expected to be one-dimensional tensor, but got shape ({input.shape})."
-                )
-        elif len(input.shape) == 1 or input.shape[1] != num_tasks:
-            raise ValueError(
-                f"`num_tasks = {num_tasks}`, `input`'s shape is expected to be (num_samples, {num_tasks}), but got shape ({input.shape})."
-            )
+        pass

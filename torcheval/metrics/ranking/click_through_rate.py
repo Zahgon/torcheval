@@ -1,10 +1,4 @@
-# Copyright (c) Meta Platforms, Inc. and affiliates.
-# All rights reserved.
-#
-# This source code is licensed under the BSD-style license found in the
-# LICENSE file in the root directory of this source tree.
 
-# pyre-ignore-all-errors[16]: Undefined attribute of metric states.
 
 from typing import Iterable, Optional, TypeVar, Union
 
@@ -21,36 +15,6 @@ TClickThroughRate = TypeVar("TClickThroughRate")
 
 
 class ClickThroughRate(Metric[torch.Tensor]):
-    """
-    Compute the click through rate given click events.
-    Its functional version is ``torcheval.metrics.functional.click_through_rate``.
-
-    Args:
-        num_tasks (int): Number of tasks that need weighted_calibration calculation. Default value
-                    is 1.
-
-    Examples::
-
-        >>> import torch
-        >>> from torcheval.metrics.ranking import ClickThroughRate
-        >>> metric = ClickThroughRate()
-        >>> input = torch.tensor([0, 1, 0, 1, 1, 0, 0, 1])
-        >>> metric.update(input)
-        >>> metric.compute()
-        tensor([0.5])
-        >>> metric = ClickThroughRate()
-        >>> weights = torch.tensor([1.0, 2.0, 1.0, 2.0, 1.0, 2.0, 1.0, 2.0])
-        >>> metric.update(input, weights)
-        >>> metric.compute()
-        tensor([0.58333])
-        >>> metric = ClickThroughRate(num_tasks=2)
-        >>> input = torch.tensor([[0, 1, 0, 1], [1, 0, 0, 1]])
-        >>> weights = torch.tensor([[1.0, 2.0, 1.0, 2.0],[1.0, 2.0, 1.0, 1.0]])
-        >>> metric.update(input, weights)
-        >>> metric.compute()
-        tensor([0.6667, 0.4])
-
-    """
 
     def __init__(
         self: TClickThroughRate,
@@ -74,26 +38,12 @@ class ClickThroughRate(Metric[torch.Tensor]):
         )
 
     @torch.inference_mode()
-    # pyre-ignore[14]: `update` overrides method defined in `Metric` inconsistently.
     def update(
         self: TClickThroughRate,
         input: torch.Tensor,
         weights: Union[torch.Tensor, float, int] = 1.0,
     ) -> TClickThroughRate:
-        """
-        Update the metric state with new inputs.
-
-        Args:
-            input (Tensor): Series of values representing user click (1) or skip (0)
-                            of shape (num_events) or (num_objectives, num_events).
-            weights (Tensor, float, int): Weights for each event, single weight or tensor with the same shape as input.
-        """
-        click_total, weight_total = _click_through_rate_update(
-            input, weights, num_tasks=self.num_tasks
-        )
-        self.click_total = self.click_total + click_total
-        self.weight_total = self.weight_total + weight_total
-        return self
+        pass
 
     @torch.inference_mode()
     def compute(self: TClickThroughRate) -> torch.Tensor:

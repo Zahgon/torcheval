@@ -1,10 +1,4 @@
-# Copyright (c) Meta Platforms, Inc. and affiliates.
-# All rights reserved.
-#
-# This source code is licensed under the BSD-style license found in the
-# LICENSE file in the root directory of this source tree.
 
-# pyre-ignore-all-errors[16]: Undefined attribute of metric states.
 
 from typing import Iterable, Optional, Sequence, TypeVar, Union
 
@@ -20,29 +14,6 @@ TBLEUScore = TypeVar("TBLEUScore")
 
 
 class BLEUScore(Metric[torch.Tensor]):
-    """
-    Compute BLEU score (https://en.wikipedia.org/wiki/BLEU) given translations and references.
-    Its functional version is ``torcheval.metrics.functional.text.bleu``.
-
-    Args:
-        n_gram: Maximum n-gram to use when computing BLEU score. Can be 1, 2, 3, or 4.
-        weights: Optional weight distribution of n-grams. Requires len(weights) = n_gram. If unspecified, will use uniform weights.
-
-    Examples:
-        >>> import torch
-        >>> from torcheval.metrics import BLEUScore
-        >>> metric = BLEUScore(n_gram=4)
-        >>> candidates = ["the squirrel is eating the nut", "the cat is on the mat"]
-        >>> references = [["a squirrel is eating a nut", "the squirrel is eating a tasty nut"], ["there is a cat on the mat", "a cat is on the mat"]]
-        >>> metric.update(candidates, references)
-        >>> metric.compute()
-        tensor(0.65341892)
-        >>> candidates = ["i like ice cream and apple pie"]
-        >>> references = [["i like apple pie with ice cream on top", "i like ice cream with my apple pie", "i enjoy my apple pie with ice cream"]]
-        >>> metric.update(candidates, references)
-        >>> metric.compute()
-        tensor(0.56377503)
-    """
 
     def __init__(
         self: TBLEUScore,
@@ -78,30 +49,12 @@ class BLEUScore(Metric[torch.Tensor]):
         )
 
     @torch.inference_mode()
-    # pyre-ignore[14]: `update` overrides method defined in `Metric` inconsistently.
     def update(
         self: TBLEUScore,
         input: Union[str, Sequence[str]],
         target: Sequence[Union[str, Sequence[str]]],
     ) -> TBLEUScore:
-        """
-        Update the metric state with new inputs.
-
-        Args:
-            input: Translations to score.
-            target: List of references for each translation.
-        """
-        (
-            input_len,
-            target_len,
-            matches_by_order,
-            possible_matches_by_order,
-        ) = _bleu_score_update(input, target, self.n_gram, self.device)
-        self.input_len += input_len
-        self.target_len += target_len
-        self.matches_by_order += matches_by_order
-        self.possible_matches_by_order += possible_matches_by_order
-        return self
+        pass
 
     @torch.inference_mode()
     def compute(self: TBLEUScore) -> torch.Tensor:

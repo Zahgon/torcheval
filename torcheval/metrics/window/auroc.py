@@ -1,10 +1,4 @@
-# Copyright (c) Meta Platforms, Inc. and affiliates.
-# All rights reserved.
-#
-# This source code is licensed under the BSD-style license found in the
-# LICENSE file in the root directory of this source tree.
 
-# pyre-ignore-all-errors[16]: Undefined attribute of metric states.
 
 from typing import Iterable, Optional, TypeVar
 
@@ -21,37 +15,6 @@ TAUROC = TypeVar("TAUROC")
 
 
 class WindowedBinaryAUROC(Metric[torch.Tensor]):
-    """
-    The windowed version of BinaryAUROC.
-    It is calculated from the input and target of the last window_size number of samples.
-    Compute AUROC, which is the area under the ROC Curve, for binary classification.
-
-    Examples::
-
-        >>> import torch
-        >>> from torcheval.metrics import WindowedBinaryAUROC
-        >>> metric = WindowedBinaryAUROC(max_num_samples=4)
-        >>> input = torch.tensor([0.2, 0.5, 0.1, 0.5, 0.7, 0.8])
-        >>> target = torch.tensor([0, 1, 1, 0, 1, 1])
-        >>> metric.update(input, target)
-        >>> metric.inputs
-        tensor([0.1, 0.5, 0.7, 0.8])
-        >>> metric.targets
-        tensor([1, 0, 1, 1])
-        >>> metric.compute()
-        tensor(0.6667)
-
-        >>> metric = WindowedBinaryAUROC(max_num_samples=5, num_tasks=2)
-        >>> metric.update(torch.tensor([[0.2, 0.3], [0.5, 0.1]]), torch.tensor([[1.0, 0.0], [0.0, 1.0]]))
-        >>> metric.update(torch.tensor([[0.8, 0.3], [0.6, 0.1]]), torch.tensor([[1.0, 1.0], [1.0, 0.0]]))
-        >>> metric.update(torch.tensor([[0.5, 0.1], [0.3, 0.9]]), torch.tensor([[0.0, 1.0], [0.0, 0.0]]))
-        >>> metric.inputs
-        tensor([[0.1000, 0.3000, 0.8000, 0.3000, 0.5000],
-        [0.9000, 0.1000, 0.6000, 0.1000, 0.3000]])
-        >>> metric.compute()
-        tensor([0.4167, 0.5000])
-
-    """
 
     def __init__(
         self: TAUROC,
@@ -87,79 +50,13 @@ class WindowedBinaryAUROC(Metric[torch.Tensor]):
         )
 
     @torch.inference_mode()
-    # pyre-ignore[14]: inconsistent override on *_:Any, **__:Any
     def update(
         self: TAUROC,
         input: torch.Tensor,
         target: torch.Tensor,
         weight: Optional[torch.Tensor] = None,
     ) -> TAUROC:
-        """
-        Update states with the ground truth labels and predictions.
-
-        Args:
-            input (Tensor): Tensor of label predictions
-                It should be predicted label, probabilities or logits with shape of (num_samples, )
-                or (num_tasks, num_samples).
-            target (Tensor): Tensor of ground truth labels with shape of (num_samples, ) or
-                or (num_tasks, num_samples).
-        """
-        if weight is None:
-            weight = torch.ones_like(input, dtype=torch.double)
-        _binary_auroc_update_input_check(input, target, self.num_tasks, weight)
-        if input.ndim == 1:
-            input = input.reshape(1, -1)
-            target = target.reshape(1, -1)
-            weight = weight.reshape(1, -1)
-        # If input size is greater than or equal to window size, replace it with the last max_num_samples size of input.
-        if input.shape[1] >= self.max_num_samples:
-            self.inputs.copy_(input[:, -self.max_num_samples :].detach())
-            self.targets.copy_(target[:, -self.max_num_samples :].detach())
-            self.weights.copy_(weight[:, -self.max_num_samples :].detach())
-            self.next_inserted = 0
-        else:
-            rest_window_size = self.max_num_samples - self.next_inserted
-            # If input size can fit in the rest of window, replace it.
-            if input.shape[1] <= rest_window_size:
-                self.inputs[
-                    :, self.next_inserted : self.next_inserted + input.shape[1]
-                ] = input.detach()
-                self.targets[
-                    :, self.next_inserted : self.next_inserted + input.shape[1]
-                ] = target.detach()
-                self.weights[
-                    :, self.next_inserted : self.next_inserted + input.shape[1]
-                ] = weight.detach()
-                self.next_inserted += input.shape[1]
-            else:
-                # Otherwise, replace with the first half and the second half of input respectively.
-                # Put the first half of input to the end
-                self.inputs[
-                    :, self.next_inserted : self.next_inserted + rest_window_size
-                ] = input[:, :rest_window_size].detach()
-                self.targets[
-                    :, self.next_inserted : self.next_inserted + rest_window_size
-                ] = target[:, :rest_window_size].detach()
-                self.weights[
-                    :, self.next_inserted : self.next_inserted + rest_window_size
-                ] = weight[:, :rest_window_size].detach()
-
-                # Put the second half of input to the front
-                rest_window_size = input.shape[1] - rest_window_size
-                self.inputs[:, :rest_window_size] = input[
-                    :, -rest_window_size:
-                ].detach()
-                self.targets[:, :rest_window_size] = target[
-                    :, -rest_window_size:
-                ].detach()
-                self.weights[:, :rest_window_size] = weight[
-                    :, -rest_window_size:
-                ].detach()
-                self.next_inserted = rest_window_size
-
-        self.next_inserted %= self.max_num_samples
-        self.total_samples += input.shape[1]
-        return self
+        pass
 
     @torch.inference_mode()
     def compute(

@@ -1,8 +1,3 @@
-# Copyright (c) Meta Platforms, Inc. and affiliates.
-# All rights reserved.
-#
-# This source code is licensed under the BSD-style license found in the
-# LICENSE file in the root directory of this source tree.
 
 from typing import Optional
 
@@ -150,14 +145,7 @@ def multiclass_confusion_matrix(
 def _binary_confusion_matrix_compute(
     cm: torch.Tensor, normalize: Optional[str]
 ) -> torch.Tensor:
-    if normalize == "pred":
-        return norm(cm.to(torch.float), p=1, dim=1)
-    elif normalize == "true":
-        return norm(cm.to(torch.float), p=1, dim=0)
-    elif normalize == "all":
-        return cm.to(torch.float) / torch.sum(cm)
-    else:
-        return cm
+    pass
 
 
 def _binary_confusion_matrix_update(
@@ -226,7 +214,6 @@ def _update(
     coordinates = torch.vstack((target, input))
     cm_shape = torch.Size([num_classes, num_classes])
 
-    # Each prediction creates an entry at the position (true, pred)
     sparse_cm = torch.sparse_coo_tensor(coordinates, torch.ones_like(target), cm_shape)
 
     return sparse_cm.to_dense()
@@ -258,7 +245,6 @@ def _confusion_matrix_update_input_check(
             "target should be a one-dimensional tensor, " f"got shape {target.shape}."
         )
 
-    # check if num classes is high enough to cover inputs.
     if not input.ndim == 1:
         if not (input.ndim == 2 and (input.shape[1] == num_classes)):
             raise ValueError(
@@ -272,7 +258,6 @@ def _confusion_matrix_update_input_check(
                 f"num_classes: {num_classes} must be strictly greater than max class predicted: {torch.max(input)}."
             )
 
-    # check if num classes is high enough to cover targets.
     if torch.max(target) >= num_classes:
         raise ValueError(
             "Got `target` class which is larger than the number of classes, "

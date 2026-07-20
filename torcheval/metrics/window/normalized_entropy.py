@@ -1,10 +1,4 @@
-# Copyright (c) Meta Platforms, Inc. and affiliates.
-# All rights reserved.
-#
-# This source code is licensed under the BSD-style license found in the
-# LICENSE file in the root directory of this source tree.
 
-# pyre-ignore-all-errors[16]: Undefined attribute of metric states.
 
 from typing import Iterable, Optional, Tuple, TypeVar, Union
 
@@ -22,59 +16,6 @@ TWindowedNormalizedEntropy = TypeVar("TWindowedNormalizedEntropy")
 class WindowedBinaryNormalizedEntropy(
     Metric[Union[torch.Tensor, Tuple[torch.Tensor, torch.Tensor]]]
 ):
-    """
-    The windowed version of BinaryNormalizedEntropy that provides both windowed and liftime values.
-    Windowed value is calculated from the input and target of the last window_size number of `update()` calls.
-    Lifetime value is calculated from all past input and target of `update()` calls.
-
-    Compute the normalized binary cross entropy between predicted input and
-    ground-truth binary target.
-
-    Args:
-        from_logits (bool): A boolean indicator whether the predicted value `y_pred` is
-                    a floating-point logit value (i.e., value in [-inf, inf] when `from_logits=True`)
-                    or a probablity value (i.e., value in [0., 1.] when `from_logits=False`)
-                    Default value is False.
-        num_tasks (int): Number of tasks that need BinaryNormalizedEntropy calculation. Default value
-                    is 1. BinaryNormalizedEntropy for each task will be calculated independently.
-        max_num_updates (int): The max window size that can accommodate the number of updates.
-        enable_lifetime (bool): A boolean indicator whether to calculate lifetime values.
-
-    Examples::
-
-        >>> import torch
-        >>> from torcheval.metrics import WindowedBinaryNormalizedEntropy
-
-        >>> metric = WindowedBinaryNormalizedEntropy(max_num_updates=2)
-        >>> metric.update(torch.tensor([0.2, 0.3]), torch.tensor([1.0, 0.0]))
-        >>> metric.update(torch.tensor([0.5, 0.6]), torch.tensor([1.0, 1.0]))
-        >>> metric.update(torch.tensor([0.6, 0.2]), torch.tensor([0.0, 1.0]))
-        >>> metric.num_examples, metric.windowed_num_examples
-        (tensor([6.], dtype=torch.float64), tensor([[2., 2.]], dtype=torch.float64))
-        >>> metric.compute()
-        (tensor([1.4914], dtype=torch.float64), tensor([1.6581], dtype=torch.float64))
-
-        >>> metric = WindowedBinaryNormalizedEntropy(max_num_updates=2, enable_lifetime=False)
-        >>> metric.update(torch.tensor([0.2, 0.3]), torch.tensor([1.0, 0.0]))
-        >>> metric.update(torch.tensor([0.5, 0.6]), torch.tensor([1.0, 1.0]))
-        >>> metric.update(torch.tensor([0.6, 0.2]), torch.tensor([0.0, 1.0]))
-        >>> metric.windowed_num_examples
-        tensor([[2., 2.]], dtype=torch.float64)
-        >>> metric.compute()
-        tensor([1.6581], dtype=torch.float64)
-
-        >>> metric = WindowedBinaryNormalizedEntropy(max_num_updates=2, num_tasks=2)
-        >>> metric.update(torch.tensor([[0.2, 0.3], [0.5, 0.1]]), torch.tensor([[1.0, 0.0], [0.0, 1.0]]))
-        >>> metric.update(torch.tensor([[0.8, 0.3], [0.6, 0.1]]), torch.tensor([[1.0, 1.0], [1.0, 0.0]]))
-        >>> metric.update(torch.tensor([[0.5, 0.1], [0.3, 0.9]]), torch.tensor([[0.0, 1.0], [0.0, 0.0]]))
-        >>> metric.num_examples, metric.windowed_num_examples
-        (tensor([6., 6.], dtype=torch.float64),
-        tensor([[2., 2.],
-                [2., 2.]], dtype=torch.float64))
-        >>> metric.compute()
-        (tensor([1.6729, 1.6421], dtype=torch.float64),
-        tensor([1.9663, 1.4562], dtype=torch.float64))
-    """
 
     def __init__(
         self: TWindowedNormalizedEntropy,
@@ -144,7 +85,6 @@ class WindowedBinaryNormalizedEntropy(
         )
 
     @torch.inference_mode()
-    # pyre-ignore[14]: `update` overrides method defined in `Metric` inconsistently.
     def update(
         self: TWindowedNormalizedEntropy,
         input: torch.Tensor,
@@ -152,31 +92,7 @@ class WindowedBinaryNormalizedEntropy(
         *,
         weight: Optional[torch.Tensor] = None,
     ) -> TWindowedNormalizedEntropy:
-        """
-        Update the metric state with the total entropy, total number of examples and total number of
-        positive targets.
-
-        Args:
-            input (Tensor): Predicted unnormalized scores (often referred to as logits) or
-                binary class probabilities (num_tasks, num_samples).
-            target (Tensor): Ground truth binary class indices (num_tasks, num_samples).
-            weight (Tensor, optional): A manual rescaling weight to match input tensor shape (num_tasks, num_samples).
-        """
-
-        cross_entropy, num_positive, num_examples = _binary_normalized_entropy_update(
-            input, target, self.from_logits, self.num_tasks, weight
-        )
-        if self.enable_lifetime:
-            self.total_entropy += cross_entropy
-            self.num_examples += num_examples
-            self.num_positive += num_positive
-        self.windowed_total_entropy[:, self.next_inserted] = cross_entropy
-        self.windowed_num_examples[:, self.next_inserted] = num_examples
-        self.windowed_num_positive[:, self.next_inserted] = num_positive
-        self.next_inserted += 1
-        self.next_inserted %= self.max_num_updates
-        self.total_updates += 1
-        return self
+        pass
 
     @torch.inference_mode()
     def compute(
@@ -198,7 +114,6 @@ class WindowedBinaryNormalizedEntropy(
             else:
                 return torch.empty(0)
 
-        # For the case that window has been filled more than once
         if self.total_updates >= self.max_num_updates:
             windowed_baseline_entropy = _baseline_update(
                 self.windowed_num_positive.sum(dim=1),

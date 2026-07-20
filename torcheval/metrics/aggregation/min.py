@@ -1,10 +1,4 @@
-# Copyright (c) Meta Platforms, Inc. and affiliates.
-# All rights reserved.
-#
-# This source code is licensed under the BSD-style license found in the
-# LICENSE file in the root directory of this source tree.
 
-# pyre-ignore-all-errors[16]: Undefined attribute of metric states.
 
 from typing import Iterable, Optional, TypeVar
 
@@ -17,26 +11,6 @@ TMin = TypeVar("TMin")
 
 
 class Min(Metric[torch.Tensor]):
-    """
-    Calculate the minimum value of all elements in all the input tensors.
-    Its functional version is ``torch.min(input)``.
-
-    Examples::
-
-        >>> import torch
-        >>> from torcheval.metrics import Min
-        >>> metric = Min()
-        >>> metric.update(torch.tensor([[1, 2], [3, 4]]))
-        >>> metric.compute()
-        tensor(1.)
-
-        >>> metric.update(torch.tensor(-1)).compute()
-        tensor(-1.)
-
-        >>> metric.reset()
-        >>> metric.update(torch.tensor(5)).compute()
-        tensor(5.)
-    """
 
     def __init__(
         self: TMin,
@@ -47,10 +21,8 @@ class Min(Metric[torch.Tensor]):
         self._add_state("min", torch.tensor(float("inf"), device=self.device))
 
     @torch.inference_mode()
-    # pyre-ignore[14]: inconsistent override on *_:Any, **__:Any
     def update(self: TMin, input: torch.Tensor) -> TMin:
-        self.min = torch.min(self.min, torch.min(input))
-        return self
+        pass
 
     @torch.inference_mode()
     def compute(self: TMin) -> torch.Tensor:

@@ -1,8 +1,3 @@
-# Copyright (c) Meta Platforms, Inc. and affiliates.
-# All rights reserved.
-#
-# This source code is licensed under the BSD-style license found in the
-# LICENSE file in the root directory of this source tree.
 
 import copy
 import math
@@ -58,34 +53,15 @@ _UNKNOWN_SIZE: TUnknown = "?"
 
 @dataclass
 class _ModuleSummaryData:
-    # mapping to store forward flops
     flops_forward: Optional[DefaultDict[str, DefaultDict[str, int]]] = None
-    # mapping to store backward flops
     flops_backward: Optional[DefaultDict[str, DefaultDict[str, int]]] = None
-    # mapping from module name to activation size tuple (in_size, out_size)
     activation_sizes: Dict[
         str, Tuple[Union[TUnknown, List[int]], Union[TUnknown, List[int]]]
     ] = field(default_factory=dict)
-    # mapping from module name to elapsed time in ms
     forward_elapsed_times_ms: Dict[str, float] = field(default_factory=dict)
 
 
 class ModuleSummary:
-    """
-    Summary of module and its submodules. It collects the following information:
-
-    - Name
-    - Type
-    - Number of parameters
-    - Number of trainable parameters
-    - Estimated size in bytes
-    - Whether this module contains uninitialized parameters
-    - FLOPs for forward ("?" meaning not calculated)
-    - FLOPs for backward ("?" meaning not calculated)
-    - Input shape ("?" meaning not calculated)
-    - Output shape ("?" meaning not calculated)
-    - Forward elapsed time in ms ("?" meaning not calculated)
-    """
 
     def __init__(self) -> None:
         self._module_name: str = ""
@@ -105,94 +81,51 @@ class ModuleSummary:
 
     @property
     def submodule_summaries(self) -> Dict[str, "ModuleSummary"]:
-        """
-        A Dict with the names of submodules as keys and corresponding :class:`~ModuleSummary`
-        objects as values. These can be traversed for visualization.
-        """
-        return self._submodule_summaries
+        pass
 
     @property
     def module_name(self) -> str:
-        """Returns the name of this module"""
-        return self._module_name
+        pass
 
     @property
     def module_type(self) -> str:
-        """Returns the type of this module."""
-        return self._module_type
+        pass
 
     @property
     def num_parameters(self) -> int:
-        """Returns the total number of parameters in this module."""
-        if self.has_uninitialized_param:
-            warnings.warn(
-                "A layer with UninitializedParameter was found. "
-                "Thus, the total number of parameters detected may be inaccurate."
-            )
-        return self._num_parameters
+        pass
 
     @property
     def num_trainable_parameters(self) -> int:
-        """
-        Returns the total number of trainable parameters (requires_grad=True)
-        in this module.
-        """
-        if self.has_uninitialized_param:
-            warnings.warn(
-                "A layer with UninitializedParameter was found. "
-                "Thus, the total number of parameters detected may be inaccurate."
-            )
-        return self._num_trainable_parameters
+        pass
 
     @property
     def flops_forward(self) -> Union[int, TUnknown]:
-        """Returns the total FLOPs for forward calculation using this module."""
-        if self.has_uninitialized_param:
-            warnings.warn(
-                "A layer with UninitializedParameter was found. "
-                "Thus, the total number of FLOPs detected may be inaccurate."
-            )
-        return self._flops_forward
+        pass
 
     @property
     def flops_backward(self) -> Union[int, TUnknown]:
-        """Returns the total FLOPs for backward calculation using this module."""
-        if self.has_uninitialized_param:
-            warnings.warn(
-                "A layer with UninitializedParameter was found. "
-                "Thus, the total number of FLOPs detected may be inaccurate."
-            )
-        return self._flops_backward
+        pass
 
     @property
     def in_size(self) -> Union[TUnknown, List[int]]:
-        """Returns the input size of the module"""
-        return self._in_size
+        pass
 
     @property
     def out_size(self) -> Union[TUnknown, List[int]]:
-        """Returns the output size of the module"""
-        return self._out_size
+        pass
 
     @property
     def forward_elapsed_time_ms(self) -> Union[TUnknown, float]:
-        """Returns the forward time of the module in ms."""
-        return self._forward_time_elapsed_ms
+        pass
 
     @property
     def size_bytes(self) -> int:
-        """Returns the total estimated size in bytes of a module."""
-        if self.has_uninitialized_param:
-            warnings.warn(
-                "A layer with UninitializedParameter was found. "
-                "Thus, the total byte sizes detected may be inaccurate."
-            )
-        return self._size_bytes
+        pass
 
     @property
     def has_uninitialized_param(self) -> bool:
-        """Returns if a parameter in this module is uninitialized"""
-        return self._has_uninitialized_param
+        pass
 
     def __repr__(self) -> str:
         return str(self)
@@ -202,23 +135,17 @@ class ModuleSummary:
 
 
 def _clean_flops(flop: DefaultDict[str, DefaultDict[str, int]], N: int) -> None:
-    for _, sub_flop in flop.items():
-        for opr in sub_flop:
-            sub_flop[opr] = sub_flop[opr] // N
+    pass
 
 
 def _get_module_flops_and_activation_sizes(
     module: torch.nn.Module,
-    # pyre-ignore
     module_args: Optional[Tuple[Any, ...]] = None,
-    # pyre-ignore
     module_kwargs: Optional[MutableMapping[str, Any]] = None,
 ) -> _ModuleSummaryData:
-    # a mapping from module name to activation size tuple (in_size, out_size)
     activation_sizes: Dict[
         str, Tuple[Union[TUnknown, List[int]], Union[TUnknown, List[int]]]
     ] = {}
-    # place activation size hooks on all modules + submodules
     activation_size_handles = _register_hooks(
         module, [(_activation_size_hook(activation_sizes), _HookType.FORWARD_HOOK)]
     )
@@ -247,23 +174,19 @@ def _get_module_flops_and_activation_sizes(
             "Please install PyTorch 1.13 or higher to compute FLOPs: https://pytorch.org/get-started/locally/"
         )
         module(*module_args, **module_kwargs)
-        # detach activation size hook handles
         for hook_handle in activation_size_handles:
             hook_handle.remove()
     else:
         from torcheval.tools.flops import FlopTensorDispatchMode
 
         with FlopTensorDispatchMode(module) as ftdm:
-            # Count for forward flops (+ compute activation sizes)
             res = module(*module_args, **module_kwargs)
 
-            # detach activation size hook handles
             for hook_handle in activation_size_handles:
                 hook_handle.remove()
 
             flops_forward = copy.deepcopy(ftdm.flop_counts)
             if isinstance(res, torch.Tensor):
-                # Count for backward flops
                 ftdm.reset()
                 res.mean().backward()
                 flops_backward = copy.deepcopy(ftdm.flop_counts)
@@ -272,23 +195,19 @@ def _get_module_flops_and_activation_sizes(
                     "Backward FLOPs are only computed if module foward returns a tensor."
                 )
 
-    # remove forward time elapsed handles
     for hook_handle in forward_elapsed_time_handles:
         hook_handle.remove()
 
-    # convert module timings to ms
     forward_time_elapsed_ms = {}
     for module_name in forward_elapsed_times_sec:
         forward_time_elapsed_ms[module_name] = (
             forward_elapsed_times_sec[module_name] / 1000.0
         )
 
-    # Reverting all the changes:
     module.zero_grad()
     module_summary_data = _ModuleSummaryData(
         flops_forward, flops_backward, activation_sizes, forward_time_elapsed_ms
     )
-    # TODO: Reverting BN: We also need to save status of BN running mean/var before running and revert those.
     return module_summary_data
 
 
@@ -309,9 +228,7 @@ def _has_tensor(item: Optional[PyTree]) -> bool:
 
 def get_module_summary(
     module: torch.nn.Module,
-    # pyre-ignore
     module_args: Optional[Tuple[Any, ...]] = None,
-    # pyre-ignore
     module_kwargs: Optional[MutableMapping[str, Any]] = None,
 ) -> ModuleSummary:
     """
@@ -370,7 +287,6 @@ def _generate_module_summary(
             submodule, formatted_name, module_summary_data
         )
 
-        # Add results from submodule summary
         module_summary._submodule_summaries[formatted_name] = submodule_summary
         module_summary._has_uninitialized_param = (
             module_summary._has_uninitialized_param
@@ -400,7 +316,6 @@ def _generate_module_summary(
     activation_sizes = module_summary_data.activation_sizes
     forward_elapsed_times_ms = module_summary_data.forward_elapsed_times_ms
 
-    # Calculate flops forward/backward.
     if flops_forward is not None:
         module_summary._flops_forward_detail = dict(flops_forward[module_name])
         module_summary._flops_forward = sum(
@@ -412,13 +327,11 @@ def _generate_module_summary(
             [v for k, v in flops_backward[module_name].items()]
         )
 
-    # set activation sizes
     if module_name in activation_sizes:
         in_size, out_size = activation_sizes[module_name]
         module_summary._in_size = in_size
         module_summary._out_size = out_size
 
-    # set forward elasped times
     if module_name in forward_elapsed_times_ms:
         module_summary._forward_time_elapsed_ms = forward_elapsed_times_ms[module_name]
 
@@ -436,7 +349,6 @@ def get_summary_table(
         human_readable_nums: set to False for exact (e.g. 1234 vs 1.2 K)
     """
     stop_attr: List[str] = []
-    # Unpack attributes
     if module_summary.flops_forward == _UNKNOWN_SIZE:
         stop_attr.append("flops_forward")
     if module_summary.flops_backward == _UNKNOWN_SIZE:
@@ -456,7 +368,6 @@ def get_summary_table(
         stop_attr,
     )
 
-    # Generate formatted summary_table string
     s = "{:{}}"  # inner {}: col_width
     use_attribs = [attr for attr in _ATTRIBS if attr not in stop_attr]
     n_rows, n_cols = len(unpacked_attribs[use_attribs[0]]), len(use_attribs)
@@ -478,7 +389,6 @@ def get_summary_table(
                 s.format(r, col_width) for r, col_width in zip(row, col_widths.values())
             ]
         summary_table += " | ".join(row) + "\n"
-    # Add disclaims for FLOPs:
     if "flops_forward" not in stop_attr or "flops_backward" not in stop_attr:
         from torcheval.tools.flops import flop_mapping
 
@@ -551,7 +461,6 @@ def _unpack_attributes(
             if stop_attr is not None and attrib in stop_attr:
                 continue
 
-            # Convert attribute value to string appropriately
             attrib_val = getattr(module_summary, attrib)
             if isinstance(attrib_val, bool):
                 attrib_val = "Yes" if attrib_val else "No"
@@ -579,14 +488,12 @@ def _unpack_attributes(
             elif attrib_val is None:
                 attrib_val = ""
 
-            # Store converted attribute value, track max column width
             unpacked_attribs[attrib].append(attrib_val)
             col_widths[attrib] = max(
                 len(_ATTRIB_TO_COL_HEADER[attrib]),
                 len(attrib_val),
                 col_widths[attrib],
             )
-        # Recurse
         _unpack_attributes(
             module_summary.submodule_summaries,
             unpacked_attribs,
@@ -624,7 +531,6 @@ def _get_human_readable_count(number: int, labels: Optional[List[str]] = None) -
         TypeError:
             If `number` is not an int
     """
-    # logic does not work for floats (e.g. number=0.5)
     if not isinstance(number, int):
         raise TypeError(f"Input type must be int, but received {type(number)}")
     if number < 0:
@@ -669,38 +575,22 @@ def _activation_size_hook(
     activation_sizes: Dict[
         str, Tuple[Union[TUnknown, List[int]], Union[TUnknown, List[int]]]
     ],
-    # pyre-ignore: Invalid type parameters [24]
 ) -> Callable[[str], Callable]:
-    # pyre-ignore: Missing parameter annotation [2]
     def intermediate_hook(
         module_name: str,
     ) -> Callable[[torch.nn.Module, Any, Any], None]:
-        # pyre-ignore
-        def hook(_: torch.nn.Module, inp: Any, out: Any) -> None:
-            if len(inp) == 1:
-                inp = inp[0]
-            in_size = _parse_batch_shape(inp)
-            out_size = _parse_batch_shape(out)
-            activation_sizes[module_name] = (in_size, out_size)
-
-        return hook
+        pass
 
     return intermediate_hook
 
 
 def _forward_time_pre_hook(
     timer_mapping: Dict[str, Timer]
-    # pyre-ignore: Invalid type parameters [24]
 ) -> Callable[[str], Callable]:
-    # pyre-ignore: Missing parameter annotation [2]
     def intermediate_hook(
         module_name: str,
     ) -> Callable[[torch.nn.Module, Any], None]:
-        def hook(_module: torch.nn.Module, _inp: Any) -> None:
-            timer_mapping[module_name] = Timer()
-            timer_mapping[module_name].start()
-
-        return hook
+        pass
 
     return intermediate_hook
 
@@ -708,26 +598,17 @@ def _forward_time_pre_hook(
 def _forward_time_hook(
     timer_mapping: Dict[str, Timer],
     elapsed_times: Dict[str, float],
-    # pyre-ignore: Invalid type parameters [24]
 ) -> Callable[[str], Callable]:
-    # pyre-ignore: Missing parameter annotation [2]
     def intermediate_hook(
         module_name: str,
     ) -> Callable[[torch.nn.Module, Any, Any], None]:
-        def hook(_module: torch.nn.Module, _inp: Any, _out: Any) -> None:
-            timer_mapping[module_name].stop()
-            elapsed_times[module_name] = timer_mapping[
-                module_name
-            ].interval_time_seconds
-
-        return hook
+        pass
 
     return intermediate_hook
 
 
 def _register_hooks(
     module: torch.nn.Module,
-    # pyre-ignore: Invalid type parameters [24]
     hooks: List[Tuple[Callable, _HookType]],
 ) -> List[RemovableHandle]:
     """
@@ -739,7 +620,6 @@ def _register_hooks(
         while len(queue) > 0:
             module_name, mod = queue.pop()
 
-            # register hook
             for hook, hook_type in hooks:
                 if hook_type == _HookType.FORWARD_PRE_HOOK:
                     handle = mod.register_forward_pre_hook(hook(module_name))

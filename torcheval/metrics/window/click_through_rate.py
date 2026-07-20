@@ -1,10 +1,4 @@
-# Copyright (c) Meta Platforms, Inc. and affiliates.
-# All rights reserved.
-#
-# This source code is licensed under the BSD-style license found in the
-# LICENSE file in the root directory of this source tree.
 
-# pyre-ignore-all-errors[16]: Undefined attribute of metric states.
 
 from typing import Iterable, Optional, Tuple, TypeVar, Union
 
@@ -23,33 +17,6 @@ TWindowedClickThroughRate = TypeVar("TWindowedClickThroughRate")
 class WindowedClickThroughRate(
     Metric[Union[torch.Tensor, Tuple[torch.Tensor, torch.Tensor]]]
 ):
-    """
-    The windowed version of ClickThroughRate that provides both windowed and lifetime values.
-    Windowed value is calculated from the input and target of the last window_size number of `update()` calls.
-    Lifetime value is calculated from all past input and target of `update()` calls.
-
-    Compute the click through rate given click events.
-    Its functional version is ``torcheval.metrics.functional.click_through_rate``.
-
-    Args:
-        num_tasks (int): Number of tasks that need click through rate calculation. Default value
-                    is 1.
-        max_num_updates (int): The max window size that can accommodate the number of updates.
-        enable_lifetime (bool): A boolean indicator whether to calculate lifetime values.
-
-
-    Examples::
-
-        >>> import torch
-        >>> from torcheval.metrics import WindowedClickThroughRate
-        >>> metric = WindowedClickThroughRate(max_num_updates=2)
-        >>> metric.update(torch.tensor([0, 1, 0, 1, 1, 0, 0, 1]))
-        >>> metric.update(torch.tensor([0, 1, 0, 1, 1, 1, 1, 1]))
-        >>> metric.update(torch.tensor([0, 1, 0, 1, 0, 0, 0, 1]))
-        >>> metric.compute()
-        tensor([0.5625])
-
-    """
 
     def __init__(
         self: TWindowedClickThroughRate,
@@ -102,32 +69,12 @@ class WindowedClickThroughRate(
         )
 
     @torch.inference_mode()
-    # pyre-ignore[14]: `update` overrides method defined in `Metric` inconsistently.
     def update(
         self: TWindowedClickThroughRate,
         input: torch.Tensor,
         weights: Union[torch.Tensor, float, int] = 1.0,
     ) -> TWindowedClickThroughRate:
-        """
-        Update the metric state with new inputs.
-
-        Args:
-            input (Tensor): Series of values representing user click (1) or skip (0)
-                            of shape (num_events) or (num_objectives, num_events).
-            weights (Tensor, float, int): Weights for each event, single weight or tensor with the same shape as input.
-        """
-        click_total, weight_total = _click_through_rate_update(
-            input, weights, num_tasks=self.num_tasks
-        )
-        if self.enable_lifetime:
-            self.click_total += click_total
-            self.weight_total += weight_total
-        self.windowed_click_total[:, self.next_inserted] = click_total
-        self.windowed_weight_total[:, self.next_inserted] = weight_total
-        self.next_inserted += 1
-        self.next_inserted %= self.max_num_updates
-        self.total_updates += 1
-        return self
+        pass
 
     @torch.inference_mode()
     def compute(
@@ -143,7 +90,6 @@ class WindowedClickThroughRate(
             else:
                 return torch.empty(0)
 
-        # For the case that window has been filled more than once
         if self.total_updates >= self.max_num_updates:
             click_total = self.windowed_click_total.sum(dim=-1)
             weight_total = self.windowed_weight_total.sum(dim=-1)
